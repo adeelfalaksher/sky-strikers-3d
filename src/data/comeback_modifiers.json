@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "source": "GRID Cloud9 post-plant outnumbered round recovery proxy",
+  "seriesRead": 28,
+  "eligibleRounds": 959,
+  "sampleSize": 318,
+  "recoveries": 45,
+  "recoveryRate": 0.141509,
+  "weights": [
+    1.858491,
+    1,
+    1.141509
+  ]
+}

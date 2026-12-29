@@ -1,0 +1,2 @@
+# AI workflow story
+Sky Strikers uses a strict contract between Cannon-es fixed-step physics and Three.js visuals. Tests cover goal boundaries, scoring, deterministic simulation, overtime and local rankings. The prior Clutch Caller iteration used a real Junie review, but it is a different implementation and is not evidence of Junie on this project. Repository run configurations and the Junie engineering guidelines describe the reproducible workflow. Actual Sky Strikers Junie audit evidence is recorded only after a real review completes.
