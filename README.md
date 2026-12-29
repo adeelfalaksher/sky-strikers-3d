@@ -19,7 +19,7 @@ pip install pytest zstandard
 pytest -q
 ```
 Upload the ZIP as an HTML browser game. Start with a 1280×720 embed and enable fullscreen.
-The player and spectator must share origin and browser storage partition; for reliable convention use open both from the standalone live URL or local server. No remote backend.
+The player and spectator must share origin and browser storage partition; for reliable convention use open both from the standalone live URL or local server. No remote backend. The production build embeds its JavaScript and CSS in a single HTML document. After the first successful online load on the standalone URL, its scoped service worker caches it for subsequent offline navigation, including the TV. Service-worker availability in embedded hosting environments depends on their browser policy.
 
 ## Data and ethics
 The licensed local GRID sample yielded 959 eligible post-plant rounds from 28 series. Among 318 outnumbered Cloud9 rounds, 45 were eventually won (14.15%). The game uses this aggregate recovery proxy to weight overdrive variety: [2-r, 1, 1+r]. This is explicitly an arcade balancing design, not a causal effect of a real-world tactic or a measured match comeback probability. No raw rows, match identifiers, player identities, or source coordinates are bundled. Re-run `python scripts/extract_grid_comeback_odds.py` with STL_DATA_DIR pointing to the authorized dataset outside the repository.

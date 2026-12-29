@@ -29,6 +29,19 @@ jobs:
       - run: npm test
       - run: pip install zstandard pytest && pytest -q
       - run: npm run build
+      - name: Verify WebGL and offline spectator recovery
+        timeout-minutes: 5
+        env:
+          QA_WIDTH: '640'
+          QA_HEIGHT: '360'
+          QA_SCREENSHOTS: '0'
+          QA_SOFTWARE: '1'
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then
+            npx playwright install --with-deps chromium
+          fi
+          npm run qa
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
