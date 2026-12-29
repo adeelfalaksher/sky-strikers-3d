@@ -8,7 +8,7 @@ export type Phase='play'|'kickoff'|'result';
 export type Command={x:number;z:number;boost:boolean;target?:[number,number]};
 export type Event={kind:'goal'|'bank'|'boost'|'tackle'|'overdrive'|'finish'|'kickoff'|'hit';side?:Side;points?:number;bank?:boolean;modifier?:Modifier;x?:number;z?:number};
 export type ObjectState={x:number;y:number;z:number;angle:number;boost:number;stun:number};
-export type State={mode:Mode;phase:Phase;time:number;duration:number;scores:[number,number];goals:[number,number];banks:[number,number];speeds:[number,number];crafts:ObjectState[];balls:{x:number;y:number;z:number;gold:boolean;bank:boolean}[];bumpers:{x:number;z:number;pulse:number}[];modifier:Modifier|null;hat:[number|null,number|null];seq:number};
+export type State={mode:Mode;skill:Skill;phase:Phase;time:number;duration:number;resetIn:number;charges:[number,number];scores:[number,number];goals:[number,number];banks:[number,number];speeds:[number,number];crafts:ObjectState[];balls:{x:number;y:number;z:number;gold:boolean;bank:boolean}[];bumpers:{x:number;z:number;pulse:number}[];modifier:Modifier|null;hat:[number|null,number|null];seq:number};
 export const DT=1/60, W=13, D=8, GOAL=3.15;
 const mods:Modifier[]=['GOLDEN MULTI-BALL','MEGA PINBALL ARENA','TURBO OVERCLOCK'];
 export function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
@@ -16,6 +16,7 @@ export function random(seed:number){return()=>{let t=seed+=0x6D2B79F5;t=Math.imu
 export function chooseModifier(seed:string):Modifier{const r=random(hash(seed))();const weights=priors.weights;let v=r*weights.reduce((a,b)=>a+b,0);for(let i=0;i<weights.length;i++){v-=weights[i];if(v<0)return mods[i]}return mods[2]}
 export function goalSide(x:number,z:number):Side|null{return Math.abs(z)<GOAL-.64&&Math.abs(x)>W+.15?(x>0?0:1):null}
 export function goalPoints(bank:boolean,gold:boolean){return bank||gold?2:1}
+export function boostCharge(cooldown:number,modifier:Modifier|null){return Math.max(0,Math.min(1,1-cooldown/(modifier===mods[2]?.2:1.25)))}
 type Craft={body:C.Body;angle:number;cooldown:number;dash:number;stun:number};
 type Ball={body:C.Body;last:Side|null;bank:boolean;gold:boolean;scored:boolean};
 type Bumper={body:C.Body;pulse:number;extra:boolean};
@@ -63,7 +64,7 @@ class Match {
  }
  step(inputs:[Command,Command]=[mute,mute]){this.seq++;if(this.phase==='result')return;this.time=Math.max(0,this.time-DT);if(this.time<.00001){this.time=0;this.phase='result';this.events.push({kind:'finish'});return}
  if(this.phase==='kickoff'){this.reset-=DT;if(this.reset<=0)this.kickoff();return}
- if(this.time<=15&&!this.modifier){this.modifier=chooseModifier(this.seed);if(this.modifier===mods[0]){this.addBall(-1,3.1,true);this.addBall(1,-3.1,true)}else if(this.modifier===mods[1]){for(const x of [-2.9,2.9])for(const z of [-3.6,3.6])this.addBumper(x,z,true)}this.events.push({kind:'overdrive',modifier:this.modifier})}
+ if(this.time<=15&&!this.modifier){this.modifier=chooseModifier(this.seed);if(this.modifier===mods[0]){this.addBall(-1,3.1,true);this.addBall(1,-3.1,true)}else if(this.modifier===mods[1]){for(const x of [-2.9,2.9])for(const z of [-3.6,3.6])this.addBumper(x,z,true)}if(this.modifier===mods[2])for(const c of this.crafts)c.cooldown=Math.min(c.cooldown,.2);this.events.push({kind:'overdrive',modifier:this.modifier})}
  this.steer(0,this.mode==='demo'?this.bot(0):inputs[0]);this.steer(1,this.mode==='duel'?inputs[1]:this.bot(1));
  this.world.step(DT);
  for(const b of this.bumpers)b.pulse=Math.max(0,b.pulse-DT);
@@ -71,6 +72,6 @@ class Match {
  for(const b of this.balls){const p=b.body.position,v=b.body.velocity;const speed=Math.hypot(v.x,v.z);if(speed>31){v.x*=31/speed;v.z*=31/speed}const side=goalSide(p.x,p.z);if(side!==null&&!b.scored){b.scored=true;const bank=b.bank&&b.last===side,pts=goalPoints(bank,b.gold);this.goals[side]++;this.scores[side]+=pts;if(bank)this.banks[side]++;if(this.goals[side]===3)this.hat[side]=this.duration-this.time;this.events.push({kind:'goal',side,points:pts,bank,x:p.x,z:p.z});this.phase='kickoff';this.reset=1.5;break}}
  }
  drain(){return this.events.splice(0)}
- snapshot():State{return{mode:this.mode,phase:this.phase,time:this.time,duration:this.duration,scores:[...this.scores],goals:[...this.goals],banks:[...this.banks],speeds:[...this.speeds],hat:[...this.hat],crafts:this.crafts.map(c=>({x:c.body.position.x,y:c.body.position.y,z:c.body.position.z,angle:c.angle,boost:c.dash,stun:c.stun})),balls:this.balls.map(b=>({x:b.body.position.x,y:b.body.position.y,z:b.body.position.z,gold:b.gold,bank:b.bank})),bumpers:this.bumpers.map(b=>({x:b.body.position.x,z:b.body.position.z,pulse:b.pulse})),modifier:this.modifier,seq:this.seq}}
+ snapshot():State{return{mode:this.mode,skill:this.skill,phase:this.phase,time:this.time,duration:this.duration,resetIn:this.phase==='kickoff'?this.reset:0,charges:[boostCharge(this.crafts[0].cooldown,this.modifier),boostCharge(this.crafts[1].cooldown,this.modifier)],scores:[...this.scores],goals:[...this.goals],banks:[...this.banks],speeds:[...this.speeds],hat:[...this.hat],crafts:this.crafts.map(c=>({x:c.body.position.x,y:c.body.position.y,z:c.body.position.z,angle:c.angle,boost:c.dash,stun:c.stun})),balls:this.balls.map(b=>({x:b.body.position.x,y:b.body.position.y,z:b.body.position.z,gold:b.gold,bank:b.bank})),bumpers:this.bumpers.map(b=>({x:b.body.position.x,z:b.body.position.z,pulse:b.pulse})),modifier:this.modifier,seq:this.seq}}
 }
 export {Match};
