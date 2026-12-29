@@ -42,6 +42,10 @@ jobs:
             npx playwright install --with-deps chromium
           fi
           npm run qa
+      - name: Package verified HTML5 build
+        run: |
+          python scripts/pack_itch.py
+          cp c9-sky-strikers-itch.zip dist/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
