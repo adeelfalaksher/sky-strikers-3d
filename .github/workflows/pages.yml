@@ -47,14 +47,20 @@ jobs:
           python scripts/pack_itch.py
           cp c9-sky-strikers-itch.zip dist/
       - name: Record actual game and make compliant presentation
-        timeout-minutes: 12
+        timeout-minutes: 15
+        continue-on-error: true
         env:
           QA_WIDTH: '960'
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || true)"
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
           npx playwright install ffmpeg
           pip install pillow
           node scripts/capture-demo.mjs
+          mkdir -p qa-output/media/presentation dist/presentation
+          cp qa-output/media/gallery/* qa-output/media/presentation/
+          cp qa-output/media/gallery/* dist/presentation/
           (pip install piper-tts && python -m piper.download_voices en_US-ryan-medium) || true
           python scripts/make-demo.py
           mkdir -p dist/presentation
