@@ -6,7 +6,7 @@ export type Modifier='GOLDEN MULTI-BALL'|'MEGA PINBALL ARENA'|'TURBO OVERCLOCK';
 export type Skill='Easy'|'Pro'|'Unfair';
 export type Phase='play'|'kickoff'|'result';
 export type Command={x:number;z:number;boost:boolean;target?:[number,number]};
-export type Event={kind:'goal'|'bank'|'boost'|'tackle'|'overdrive'|'finish'|'kickoff'|'hit';side?:Side;points?:number;modifier?:Modifier;x?:number;z?:number};
+export type Event={kind:'goal'|'bank'|'boost'|'tackle'|'overdrive'|'finish'|'kickoff'|'hit';side?:Side;points?:number;bank?:boolean;modifier?:Modifier;x?:number;z?:number};
 export type ObjectState={x:number;y:number;z:number;angle:number;boost:number;stun:number};
 export type State={mode:Mode;phase:Phase;time:number;duration:number;scores:[number,number];goals:[number,number];banks:[number,number];speeds:[number,number];crafts:ObjectState[];balls:{x:number;y:number;z:number;gold:boolean;bank:boolean}[];bumpers:{x:number;z:number;pulse:number}[];modifier:Modifier|null;hat:[number|null,number|null];seq:number};
 export const DT=1/60, W=13, D=8, GOAL=3.15;
@@ -68,7 +68,7 @@ class Match {
  this.world.step(DT);
  for(const b of this.bumpers)b.pulse=Math.max(0,b.pulse-DT);
  for(const c of this.crafts){c.body.position.x=clamp(c.body.position.x,-W+1.02,W-1.02);c.body.position.z=clamp(c.body.position.z,-D+1.02,D-1.02)}
- for(const b of this.balls){const p=b.body.position,v=b.body.velocity;const speed=Math.hypot(v.x,v.z);if(speed>31){v.x*=31/speed;v.z*=31/speed}const side=goalSide(p.x,p.z);if(side!==null&&!b.scored){b.scored=true;const bank=b.bank&&b.last===side,pts=goalPoints(bank,b.gold);this.goals[side]++;this.scores[side]+=pts;if(bank)this.banks[side]++;if(this.goals[side]===3)this.hat[side]=this.duration-this.time;this.events.push({kind:'goal',side,points:pts,x:p.x,z:p.z});this.phase='kickoff';this.reset=1.5;break}}
+ for(const b of this.balls){const p=b.body.position,v=b.body.velocity;const speed=Math.hypot(v.x,v.z);if(speed>31){v.x*=31/speed;v.z*=31/speed}const side=goalSide(p.x,p.z);if(side!==null&&!b.scored){b.scored=true;const bank=b.bank&&b.last===side,pts=goalPoints(bank,b.gold);this.goals[side]++;this.scores[side]+=pts;if(bank)this.banks[side]++;if(this.goals[side]===3)this.hat[side]=this.duration-this.time;this.events.push({kind:'goal',side,points:pts,bank,x:p.x,z:p.z});this.phase='kickoff';this.reset=1.5;break}}
  }
  drain(){return this.events.splice(0)}
  snapshot():State{return{mode:this.mode,phase:this.phase,time:this.time,duration:this.duration,scores:[...this.scores],goals:[...this.goals],banks:[...this.banks],speeds:[...this.speeds],hat:[...this.hat],crafts:this.crafts.map(c=>({x:c.body.position.x,y:c.body.position.y,z:c.body.position.z,angle:c.angle,boost:c.dash,stun:c.stun})),balls:this.balls.map(b=>({x:b.body.position.x,y:b.body.position.y,z:b.body.position.z,gold:b.gold,bank:b.bank})),bumpers:this.bumpers.map(b=>({x:b.body.position.x,z:b.body.position.z,pulse:b.pulse})),modifier:this.modifier,seq:this.seq}}
